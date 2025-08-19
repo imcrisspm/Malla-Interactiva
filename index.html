@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Malla Interactiva - Derecho</title>
+  <style>
+    :root{
+      --pendiente: #ffc0cb; /* rosado */
+      --aprobado: #6a0dad;  /* morado */
+      --bloqueado: #c7c7c7; /* gris */
+      --borde: #333;
+      --bg: #f7f7f7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      margin: 0;
+      padding: 16px;
+      line-height: 1.35;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 20px;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    h1 { margin: 0; font-size: 1.4rem; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .badge { padding: 6px 10px; border-radius: 999px; background: white; border: 1px solid #ddd; }
+    button {
+      padding: 8px 12px; border-radius: 8px; border: 1px solid var(--borde);
+      background: white; cursor: pointer;
+    }
+    button:hover { filter: brightness(0.98); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-top: 8px;
+    }
+    .semestre {
+      border: 2px solid var(--borde);
+      border-radius: 10px;
+      padding: 10px;
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(0,0,0,.05);
+    }
+    .semestre h2 {
+      margin: 4px 0 10px;
+      text-align: center;
+      font-size: 1.05rem;
+    }
+    .ramo {
+      padding: 8px;
+      margin: 6px 0;
+      border-radius: 8px;
+      border: 1px solid #00000020;
+      cursor: pointer;
+      transition: transform .02s ease-in-out;
+      user-select: none;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 6px;
+    }
+    .ramo .meta { font-size: 0.8rem; opacity: .8; }
+    .ramo .cod { font-weight: 600; opacity: .8; }
+    .ramo .nom { font-weight: 600; }
+    .ramo.pendiente { background: var(--pendiente); }
+    .ramo.aprobado {
+      background: var(--aprobado);
+      color: white;
+      text-decoration: line-through;
+    }
+    .ramo.bloqueado {
+      background: var(--bloqueado);
+      cursor: not-allowed;
+      opacity: .8;
+    }
+    .ramo:active { transform: scale(0.995); }
+    .leyenda { font-size: .9rem; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 8px; border: 1px solid #ddd; border-radius: 999px; background: #fff;
+    }
+    .c { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+    .c.p { background: var(--pendiente); }
+    .c.a { background: var(--aprobado); }
+    .c.b { background: var(--bloqueado); }
+    footer { margin-top: 16px; font-size: .85rem; color: #444; }
+    .small { font-size: .85rem; }
+    .prereq {
+      font-size: 0.8rem;
+      opacity: 0.85;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Malla Interactiva · Derecho</h1>
+    <div class="toolbar">
+      <span class="badge" id="creditosBadge">Créditos aprobados: 0</span>
+      <button id="btnReset">Reiniciar</button>
+      <button id="btnExport">Exportar progreso</button>
+      <input type="file" id="fileImport" accept="application/json" style="display:none" />
+      <button id="btnImport">Importar progreso</button>
+    </div>
+  </header>
+
+  <div class="leyenda">
+    <span class="chip"><span class="c p"></span> Pendiente</span>
+    <span class="chip"><span class="c a"></span> Aprobado</span>
+    <span class="chip"><span class="c b"></span> Bloqueado (prerrequisitos)</span>
+    <span class="chip">Haz click en un ramo para marcarlo como aprobado</span>
+  </div>
+
+  <div class="grid" id="grid">
+    <!-- 1° Semestre -->
+    <section class="semestre" aria-label="Primer Semestre">
+      <h2>1° Semestre</h2>
+      <div class="ramo pendiente" id="DER5001" data-credits="7" title="Taller de Análisis Jurídico">
+        <div><span class="cod">DER5001</span> · <span class="nom">Taller de Análisis Jurídico</span></div>
+        <div class="meta">7 cr</div>
+      </div>
+      <div class="ramo pendiente" id="DER5040" data-credits="6" title="Fuentes del Derecho">
+        <div><span class="cod">DER5040</span> · <span class="nom">Fuentes del Derecho</span></div>
+        <div class="meta">6 cr</div>
+      </div>
+      <div class="ramo pendiente" id="DER5003" data-credits="5" title="Instituciones Políticas">
+        <div><span class="cod">DER5003</span> · <span class="nom">Instituciones Políticas</span></div>
+        <div class="meta">5 cr</div>
+      </div>
+      <div class="ramo pendiente" id="DER5009" data-credits="5" title="Economía">
+        <div><span class="cod">DER5009</span> · <span class="nom">Economía</span></div>
+        <div class="meta">5 cr</div>
+      </div>
+      <div class="ramo pendiente" id="DER5005" data-credits="6" title="Derecho y Moral">
+        <div><span class="cod">DER5005</span> · <span class="nom">Derecho y Moral</span></div>
+        <div class="meta">6 cr</div>
+      </div>
+    </section>
+
+    <!-- 2° Semestre -->
+    <section class="semestre" aria-label="Segundo Semestre">
+      <h2>2° Semestre</h2>
+      <div class="ramo bloqueado" id="DER5006" data-credits="7" data-prereq="DER5040" title="Introducción al Derecho Privado">
+        <div><span class="cod">DER5006</span> · <span class="nom">Introducción al Derecho Privado</span></div>
+        <div class="meta">7 cr</div>
+      </div>
+      <div class="ramo bloqueado" id="DER5041" data-credits="6" data-prereq="DER5040" title="Teoría del Ordenamiento Jurídico">
+        <div><span class="cod">DER5041</span> · <span class="nom">Teoría del Ordenamiento Jurídico</span></div>
+        <div class="meta">6 cr</div>
+      </div>
+      <div class="ramo bloqueado" id="DER5008" data-credits="6" data-prereq="DER5003" title="Derecho Constitucional Orgánico">
+        <div><span class="cod">DER5008</span> · <span class="nom">Derecho Constitucional Orgánico</span></div>
+        <div class="meta">6 cr</div>
+      </div>
+      <div class="ramo pendiente" id="DER5004" data-credits="4" title="Historia del Derecho">
+        <div><span class="cod">DER5004</span> · <span class="nom">Historia del Derecho</span></div>
+        <div class="meta">4 cr</div>
+      </div>
+    </section>
+
+    <!-- 3° Semestre -->
+    <section class="semestre" aria-label="Tercer Semestre">
+      <h2>3° Semestre</h2>
+      <div class="ramo bloqueado" id="DER5014" data-credits="7" data-prereq="DER5006" title="Derechos Reales">
+        <div><span class="cod">DER5014</span> · <span class="nom">Derechos Reales</span></div>
+        <div class="meta">7 cr</div>
+      </div>
+      <div class="ramo bloqueado" id="DER5011" data-credits="5" data-prereq="DER5040" title="Introducción al Derecho Procesal">
+        <div><span class="cod">DER5011</span> · <span class="nom">Introducción al Derecho Procesal</span></div>
+        <div class="meta">5 cr</div>
+      </div>
+      <div class="ramo bloqueado" id="DER5049" data-credits="6" data-prereq="DER5008" title="Jurisdicción Constitucional y Derechos Fundamentales">
+        <div><span class="cod">DER5049</span> · <span class="nom">Jurisdicción Constitucional y Derechos Fundamentales</span></div>
+        <div class="meta">6 cr</div>
+      </div>
+      <div class="ramo bloqueado" id="DER5013" data-credits="6" data-prereq="DER5041" title="Introducción a la Teoría del Delito">
+        <div><span class="cod">DER5013</span> · <span class="nom">Introducción a la Teoría del Delito</span></div>
+        <div class="meta">6 cr</div>
+      </div>
+    </section>
+
+    <!-- 4° Semestre -->
+    <section class="semestre" aria-label="Cuarto Semestre">
+      <h2>4° Semestre</h2>
+      <div class="ramo bloqueado" id="DER5010" data-credits="7" data-prereq="DER5014" title="Derechos de Obligaciones">
+        <div><span class="cod">DER5010</span> · <span class="nom">Derechos de Obligaciones</span></div>
+        <div class="meta">7 cr</div>
+      </div>
+      <div class="ramo bloqueado" id="DER5044" data-credits="5" data-prereq="DER5011" title="Instituciones Comunes a Todo Procedimiento">
+        <div><span class="cod">DER5044</span> · <span class="nom">Instituciones Comunes a Todo Procedimiento</span></div>
+        <div class="meta">5 cr</div>
+      </div>
+      <div class="ramo bloqueado" id="DER5050" data-credits="6" data-prereq="DER5049" title="Derechos y Garantías Constitucionales">
+        <div><span class="cod">DER5050</span> · <span class="nom">Derechos y Garantías Constitucionales</span></div>
+        <div class="meta">6 cr</div>
+      </div>
+      <div class="ramo bloqueado" id="DER5017" data-credits="7" data-prereq="DER5013" title="Formas Especiales de Aparición del Delito">
+        <div><span class="cod">DER5017</span> · <span class="nom">Formas Especiales de Aparición del Delito</span></div>
+        <div class="meta">7 cr</div>
+      </div>
+    </section>
+
+    <!-- 5° Semestre -->
+    <section class="semestre" aria-label="Quinto Semestre">
+      <h2>5° Semestre</h2>
+      <div class="ramo bloqueado" id="DER5018" data-credits="7" data-prereq="DER5010" title="Responsabilidad Civil">
+        <div><span class="cod">DER5018</span> · <span class="nom">Responsabilidad Civil</span></div>
+        <div class="meta">7 cr</div>
+      </div>
+      <div class="ramo bloqueado" id="DER5045" data-credits="6" data-prereq="DER5044" title="Procedimientos Civiles y Vías de Impugnación">
+        <div><span class="cod">DER5045</span> · <span class="nom">Procedimientos Civiles y Vías de Impugnación</span></div>
+        <div class="meta">6 cr</div>
+      </div>
+      <div class="ramo bloqueado" id="DER5020" data-credits="6" data-prereq="DER5050" title="Derecho Administrativo I">
+        <div><span class="cod">DER5020</span> · <span class="nom">Derecho Administrativo I</span></div>
+        <div class="meta">6 cr</div>
+      </div>
+      <div class="ramo bloqueado" id="DER5021" data-credits="6" data-prereq="DER5017" title="Derecho Penal Parte Especial">
+        <div><span class="cod">DER5021</span> · <span class="nom">Derecho Penal Parte Especial</span></div>
+        <div class="meta">6 cr</div>
+      </div>
+    </section>
+
+    <!-- 6° Semestre -->
+    <section class="semestre" aria-label="Sexto Semestre">
+      <h2>6° Semestre</h2>
+      <div class="ramo bloqueado" id="DER5042" data-credits="5" data-prereq="DER5018" title="Contratos Civiles">
+        <div><span class="cod">DER5042</span> · <span class="nom">Contratos Civiles</span></div>
+        <div class="meta">5 cr</div>
+      </div>
+      <div class="ramo bloqueado" id="DER5046" data-credits="5" data-prereq="DER5045" title="Procedimientos Especiales">
+        <div><span class="cod">DER5046</span> · <span class="nom">Procedimientos Especiales</span></div>
+        <div class="meta">5 cr</div>
+      </div>
+      <div class="ramo bloqueado" id="DER5024" data-credits="5" data-prereq="DER5020" title="Derecho Administrativo II">
+        <div><span class="cod">DER5024</span> · <span class="nom">Derecho Administrativo II</span></div>
+        <div class="meta">5 cr</div>
+      </div>
+      <div class="ramo bloqueado" id="DER5025" data-credits="7" data-prereq="DER5044,DER5017" title="Proceso Penal">
+        <div><span class="cod">DER5025</span> · <span class="nom">Proceso Penal</span></div>
+        <div class="meta">7 cr</div>
+      </div>
+      <div class="ramo bloqueado" id="DER5026" data-credits="5" data-prereq="DER5006" title="Derecho del Trabajo">
+        <div><span class="cod">DER5026</span> · <span class="nom">Derecho del Trabajo</span></div>
+        <div class="meta">5 cr</div>
+      </div>
+      <div class="ramo bloqueado" id="DER5047" data-credits="2" data-prereq="DER5020,DER5021" title="Comunicación Oral">
+        <div><span class="cod">DER5047</span> · <span class="nom">Comunicación Oral</span></div>
+        <div class="meta">2 cr</div>
+      </div>
+    </section>
+
+    <!-- 7° Semestre -->
+    <section class="semestre" aria-label="Séptimo Semestre">
+      <h2>7° Semestre</h2>
+      <div class="ramo bloqueado" id="DER5043" data-credits="7" data-prereq="DER5042" title="Derecho Sucesorio, Partición y Contratos de Garantía">
+        <div><span class="cod">DER5043</span> · <span class="nom">Derecho Sucesorio, Partición y Contratos de Garantía</span></div>
+        <div class="meta">7 cr</div>
+      </div>
+      <div class="ramo bloqueado" id="DER5028" data-credits="5" data-prereq="DER5004,DER5005,DER5010" title="Instituciones de Derecho Comercial">
+        <div><span class="cod">DER5028</span> · <span class="nom">Instituciones de Derecho Comercial</span></div>
+        <div class="meta">5 cr</div>
+      </div>
+      <div class="ramo bloqueado" id="DER5029" data-credits="5" data-prereq="DER5009,DER5020" title="Derecho Económico">
+        <div><span class="cod">DER5029</span> · <span class="nom">Derecho Económico</span></div>
+        <div class="meta">5 cr</div>
+      </div>
+      <div class="ramo bloqueado" id="DER5030" data-credits="5" data-min-credits="170" title="Filosofía del Derecho (requiere 170 créditos)">
+        <div><span class="cod">DER5030</span> · <span class="nom">Filosofía del Derecho</span></div>
+        <div class="meta">5 cr · +170 cr</div>
+      </div>
+      <div class="ramo bloqueado" id="DER5031" data-credits="5" data-prereq="DER5008,DER5040" title="Derecho Internacional Público">
+        <div><span class="cod">DER5031</span> · <span class="nom">Derecho Internacional Público</span></div>
+        <div class="meta">5 cr</div>
+      </div>
+      <div class="ramo bloqueado" id="DER5048" data-credits="3" data-prereq="DER5042,DER5024" title="Escritura Legal">
+        <div><span class="cod">DER5048</span> · <span class="nom">Escritura Legal</span></div>
+        <div class="meta">3 cr</div>
+      </div>
+    </section>
+
+    <!-- 8° Semestre -->
+    <section class="semestre" aria-label="Octavo Semestre">
+      <h2>8° Semestre</h2>
+      <div class="ramo bloqueado" id="DER5032" data-credits="6" data-prereq="DER5018" title="Derecho de Familia">
+        <div><span class="cod">DER5032</span> · <span class="nom">Derecho de Familia</span></div>
+        <div class="meta">6 cr</div>
+      </div>
+      <div class="ramo bloqueado" id="DER5033" data-credits="6" data-prereq="DER5028" title="Sociedades">
+        <div><span class="cod">DER5033</span> · <span class="nom">Sociedades</span></div>
+        <div class="meta">6 cr</div>
+      </div>
+      <div class="ramo bloqueado" id="DER5034" data-credits="6" data-prereq="DER5029" title="Derecho Tributario I">
+        <div><span class="cod">DER5034</span> · <span class="nom">Derecho Tributario I</span></div>
+        <div class="meta">6 cr</div>
+      </div>
+      <div class="ramo bloqueado" id="DER5035" data-credits="4" data-prereq="DER5010,DER5028" title="Contratos Comerciales">
+        <div><span class="cod">DER5035</span> · <span class="nom">Contratos Comerciales</span></div>
+        <div class="meta">4 cr</div>
+      </div>
+      <div class="ramo bloqueado" id="DER5051" data-credits="4" data-prereq="DER5028,DER5029,DER5043" title="Responsabilidad Profesional de un Abogado">
+        <div><span class="cod">DER5051</span> · <span class="nom">Responsabilidad Profesional de un Abogado</span></div>
+        <div class="meta">4 cr</div>
+      </div>
+    </section>
+
+    <!-- 9° Semestre -->
+    <section class="semestre" aria-label="Noveno Semestre">
+      <h2>9° Semestre</h2>
+      <div class="ramo bloqueado" id="DER5036" data-credits="8" data-min-credits="260" title="Clínicas Jurídicas (requiere 260 créditos aprobados)">
+        <div><span class="cod">DER5036</span> · <span class="nom">Clínicas Jurídicas</span></div>
+        <div class="meta">8 cr · +260 cr</div>
+      </div>
+      <div class="ramo bloqueado" id="DER5037" data-credits="6" data-prereq="DER5033" title="Insolvencia y Quiebra">
+        <div><span class="cod">DER5037</span> · <span class="nom">Insolvencia y Quiebra</span></div>
+        <div class="meta">6 cr</div>
+      </div>
+      <div class="ramo bloqueado" id="DER5038" data-credits="6" data-prereq="DER5033,DER5034" title="Derecho Tributario II">
+        <div><span class="cod">DER5038</span> · <span class="nom">Derecho Tributario II</span></div>
+        <div class="meta">6 cr</div>
+      </div>
+    </section>
+
+    <!-- 10° Semestre -->
+    <section class="semestre" aria-label="Décimo Semestre">
+      <h2>10° Semestre</h2>
+      <div class="ramo bloqueado" id="DER5039" data-credits="8" data-min-credits="262" data-prereq="DER5052" title="Seminario (requiere 262 créditos + DER5052)">
+        <div><span class="cod">DER5039</span> · <span class="nom">Seminario</span></div>
+        <div class="meta">8 cr · +262 cr</div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <p class="small">Este es un prototipo interactivo para uso personal. Los prerrequisitos y créditos fueron volcados del plan de estudios oficial.</p>
+  </footer>
+
+  <script>
+    (function(){
+      const $ = s => document.querySelector(s);
+      const $$ = s => Array.from(document.querySelectorAll(s));
+      const STORAGE_KEY = "malla-derecho-aprobados-v1";
+
+      function getApprovedSet(){
+        try { return new Set(JSON.parse(localStorage.getItem(STORAGE_KEY)) || []); }
+        catch { return new Set(); }
+      }
+      function saveApprovedSet(set){
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(set)));
+      }
+
+      const aprobados = getApprovedSet();
+
+      // Inicializar estados visuales de ramos en base a localStorage
+      $$('.ramo').forEach(ramo => {
+        const id = ramo.id;
+        if (aprobados.has(id)) {
+          ramo.classList.remove('pendiente', 'bloqueado');
+          ramo.classList.add('aprobado');
+        }
+      });
+
+      // Reglas de bloqueo/desbloqueo según prerrequisitos y créditos
+      function totalCreditosAprobados(){
+        return $$('.ramo.aprobado').reduce((acc, el) => acc + (+el.dataset.credits || 0), 0);
+      }
+
+      function requisitosCumplidos(ramo){
+        const ids = (ramo.dataset.prereq || "").split(',').map(s => s.trim()).filter(Boolean);
+        for (const dep of ids) {
+          const depEl = document.getElementById(dep);
+          // Si el prereq existe y no está aprobado, no cumple
+          if (depEl && !depEl.classList.contains('aprobado')) return false;
+          // Si no existe el elemento del prereq (p.ej. DER5052 externo), lo ignoramos visualmente,
+          // pero mantenemos el posible bloqueo por créditos si aplica.
+        }
+        const minCr = +(ramo.dataset.minCredits || 0);
+        if (minCr && totalCreditosAprobados() < minCr) return false;
+        return true;
+      }
+
+      function updateLocks(){
+        $$('.ramo').forEach(ramo => {
+          const aprobado = ramo.classList.contains('aprobado');
+          const cumple = requisitosCumplidos(ramo);
+          if (!aprobado && !cumple) {
+            ramo.classList.add('bloqueado');
+            ramo.classList.remove('pendiente');
+          } else if (!aprobado && cumple) {
+            ramo.classList.remove('bloqueado');
+            ramo.classList.add('pendiente');
+          }
+          // Mantener 'aprobado' tal cual si ya lo está
+        });
+        $('#creditosBadge').textContent = `Créditos aprobados: ${totalCreditosAprobados()}`;
+        // Tips accesibles de prerequisitos
+        $$('.ramo').forEach(ramo => {
+          const prereqTxt = ramo.dataset.prereq ? ` · Prerreq: ${ramo.dataset.prereq}` : '';
+          const crTxt = ramo.dataset.minCredits ? ` · +${ramo.dataset.minCredits} cr` : '';
+          const nom = ramo.querySelector('.nom')?.textContent || '';
+          ramo.title = `${nom}${prereqTxt}${crTxt}`.trim();
+        });
+      }
+
+      updateLocks();
+
+      // Click handler
+      $$('.ramo').forEach(ramo => {
+        ramo.addEventListener('click', (ev) => {
+          if (ramo.classList.contains('bloqueado')) return;
+          const id = ramo.id;
+          const wasApproved = ramo.classList.contains('aprobado');
+          if (wasApproved) {
+            ramo.classList.remove('aprobado');
+            ramo.classList.add('pendiente');
+            aprobados.delete(id);
+          } else {
+            ramo.classList.remove('pendiente');
+            ramo.classList.add('aprobado');
+            aprobados.add(id);
+          }
+          saveApprovedSet(aprobados);
+          updateLocks();
+        });
+      });
+
+      // Reset
+      $('#btnReset').addEventListener('click', () => {
+        if (!confirm('¿Seguro que quieres reiniciar todo tu progreso?')) return;
+        localStorage.removeItem(STORAGE_KEY);
+        $$('.ramo').forEach(r => r.classList.remove('aprobado', 'bloqueado'));
+        $$('.ramo').forEach(r => r.classList.add('pendiente'));
+        updateLocks();
+      });
+
+      // Export/Import progreso
+      $('#btnExport').addEventListener('click', () => {
+        const payload = {
+          version: 1,
+          timestamp: new Date().toISOString(),
+          aprobados: Array.from(aprobados)
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'progreso-malla.json';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      $('#btnImport').addEventListener('click', () => $('#fileImport').click());
+      $('#fileImport').addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const txt = await file.text();
+        try {
+          const data = JSON.parse(txt);
+          if (!data.aprobados || !Array.isArray(data.aprobados)) throw new Error();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data.aprobados));
+          // Reaplicar
+          $$('.ramo').forEach(r => r.classList.remove('aprobado','pendiente','bloqueado'));
+          $$('.ramo').forEach(r => r.classList.add('pendiente'));
+          data.aprobados.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) { el.classList.remove('pendiente'); el.classList.add('aprobado'); }
+          });
+          updateLocks();
+          alert('Progreso importado.');
+        } catch {
+          alert('Archivo inválido.');
+        }
+        e.target.value = '';
+      });
+    })();
+  </script>
+</body>
+</html>
